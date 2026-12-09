@@ -128,6 +128,41 @@ def results(m: dict) -> str:
     return "\n".join(lines)
 
 
+def late_checks(m: dict) -> str:
+    """Post hoc checks on the late filing result, generated from metrics.json."""
+    ph = m["late"]["post_hoc"]
+    rc, pr = ph["reversal_control"], ph["per_report"]
+    lines = [
+        "Added after the late filing result was seen, so none of these is part of the Holm family. "
+        "Returns are winsorized at 1 and 99 percent and errors clustered by member unless stated.",
+        "",
+        f"- **Not a reversal.** If late filings simply gave the stock more time to move in the member's favour, "
+        f"the post-filing loss could be that move reversing. The opposite holds: before filing, late trades had "
+        f"already moved against the member ({pct(rc['pre_signed_late'])} signed, against "
+        f"{pct(rc['pre_signed_on_time'])} on time), and controlling for that move leaves the late filing "
+        f"difference at {pct(rc['late_diff'])} (t = {rc['late_t']:.1f}). The pre-filing move itself does not "
+        f"predict the post-filing return (t = {rc['pre_t']:.1f}).",
+        f"- **Each report counted once.** A report can list dozens of trades. Averaging each report's late trades "
+        f"and its on-time trades separately ({pr['late_groups']:,} late and {pr['on_time_groups']:,} on-time "
+        f"groups from {pr['reports']:,} reports) gives {pct(pr['diff'])} (t = {pr['t']:.1f}); in place of the "
+        f"trade-weighted test its Holm p would be {pr['holm_p']:.3f}.",
+        "- **Grows with the delay.** Signed 20 day abnormal return after filing, by days from trade to filing:",
+        "",
+        "| Days from trade to filing | Trades | Signed return before filing | Signed 20 days after filing |",
+        "|---|---|---|---|",
+    ]
+    for b in ph["by_lag"]:
+        label = f"{b['lag_from']} to {b['lag_to']}" if b["lag_to"] < 100_000 else f"over {b['lag_from'] - 1}"
+        lines.append(f"| {label} | {b['n']:,} | {pct(b['pre_signed'])} | {pct(b['post_signed'])} |")
+    lines += [
+        "",
+        "One reading is that the trades members are slowest to report are ones that were already going badly, "
+        "and they keep going badly. That is a description, not a tested mechanism, and it still does not "
+        "favour copying members.",
+    ]
+    return "\n".join(lines)
+
+
 def senate(m: dict) -> str:
     """Senate extension: same six tests, own Holm family."""
     if "senate" not in m:
@@ -173,6 +208,7 @@ def main() -> None:
     readme = ROOT / "README.md"
     text = readme.read_text()
     new = fill(fill(fill(text, "headline", headline(m)), "results", results(m)), "senate", senate(m))
+    new = fill(new, "late", late_checks(m))
     if "--check" in sys.argv:
         if new != text:
             print("README is out of date; run python scripts/render_readme.py")
