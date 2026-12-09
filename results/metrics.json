@@ -59,6 +59,63 @@
    "top5_late_filers_share": 0.300569,
    "without_top5_diff": -0.00729082,
    "without_top5_t": -3.71531
+  },
+  "post_hoc": {
+   "reversal_control": {
+    "n": 36811,
+    "late_diff": -0.00606338,
+    "late_t": -3.433,
+    "pre_coef": 0.0207343,
+    "pre_t": 1.40663,
+    "pre_signed_late": -0.00734612,
+    "pre_signed_on_time": -0.00101124
+   },
+   "by_lag": [
+    {
+     "lag_from": 0,
+     "lag_to": 15,
+     "n": 8312,
+     "pre_signed": -0.000537145,
+     "post_signed": 0.000891916
+    },
+    {
+     "lag_from": 16,
+     "lag_to": 30,
+     "n": 14128,
+     "pre_signed": -0.00162409,
+     "post_signed": -0.000635201
+    },
+    {
+     "lag_from": 31,
+     "lag_to": 45,
+     "n": 9803,
+     "pre_signed": -0.000529995,
+     "post_signed": 0.00079337
+    },
+    {
+     "lag_from": 46,
+     "lag_to": 90,
+     "n": 2212,
+     "pre_signed": -0.00489711,
+     "post_signed": -0.00294285
+    },
+    {
+     "lag_from": 91,
+     "lag_to": 365,
+     "n": 2356,
+     "pre_signed": -0.00964545,
+     "post_signed": -0.00887401
+    }
+   ],
+   "per_report": {
+    "reports": 3926,
+    "late_groups": 382,
+    "on_time_groups": 3714,
+    "diff": -0.0083647,
+    "t": -3.0535,
+    "p": 0.00226185,
+    "holm_p": 0.0135711
+   }
   }
  },
  "car_winsorized": {
@@ -170,6 +227,63 @@
     "top5_late_filers_share": 0.598749,
     "without_top5_diff": -0.0048957,
     "without_top5_t": -1.30221
+   },
+   "post_hoc": {
+    "reversal_control": {
+     "n": 7828,
+     "late_diff": -0.00237782,
+     "late_t": -1.07478,
+     "pre_coef": -0.00472519,
+     "pre_t": -0.10539,
+     "pre_signed_late": -0.000402212,
+     "pre_signed_on_time": -0.00245425
+    },
+    "by_lag": [
+     {
+      "lag_from": 0,
+      "lag_to": 15,
+      "n": 2055,
+      "pre_signed": 0.000146164,
+      "post_signed": 0.00383336
+     },
+     {
+      "lag_from": 16,
+      "lag_to": 30,
+      "n": 3205,
+      "pre_signed": -0.00374636,
+      "post_signed": 0.00245925
+     },
+     {
+      "lag_from": 31,
+      "lag_to": 45,
+      "n": 1451,
+      "pre_signed": -0.0032831,
+      "post_signed": 0.000113862
+     },
+     {
+      "lag_from": 46,
+      "lag_to": 90,
+      "n": 168,
+      "pre_signed": 0.0014959,
+      "post_signed": -0.00135236
+     },
+     {
+      "lag_from": 91,
+      "lag_to": 365,
+      "n": 949,
+      "pre_signed": -0.000738232,
+      "post_signed": 0.000222231
+     }
+    ],
+    "per_report": {
+     "reports": 1006,
+     "late_groups": 112,
+     "on_time_groups": 915,
+     "diff": -0.00178788,
+     "t": -0.348696,
+     "p": 0.727317,
+     "holm_p": 0.727317
+    }
    }
   },
   "car_winsorized": {

@@ -251,6 +251,7 @@ def compute(ev: pd.DataFrame, meta: dict, ff: pd.DataFrame) -> dict:
         "without_top5_diff": float(without.params["late"]),
         "without_top5_t": float(without.tvalues["late"]),
     }
+    m["late"]["post_hoc"] = late_post_hoc(d)
     # winsorized buy minus sell, to show the null does not hinge on extreme returns
     m["car_winsorized"] = {}
     for h in WINDOWS:
@@ -269,7 +270,49 @@ def compute(ev: pd.DataFrame, meta: dict, ff: pd.DataFrame) -> dict:
     }
     m["holm"] = holm(tests)
     m["raw_p"] = tests
+    # what the surviving test's Holm p would be if each report counted once (post hoc, not reported as a test)
+    per_report = dict(tests) | {"late minus on-time filings": m["late"]["post_hoc"]["per_report"]["p"]}
+    m["late"]["post_hoc"]["per_report"]["holm_p"] = holm(per_report)["late minus on-time filings"]
     return m
+
+
+LAG_BUCKETS = [(0, 15), (16, 30), (31, 45), (46, 90), (91, 365), (366, 100_000)]
+
+
+def late_post_hoc(d: pd.DataFrame) -> dict:
+    """Checks added after the late filing result was seen; none is part of the Holm family.
+
+    1. Reversal: a late filing has more time between trade and filing, so the stock may have
+       moved further and partly reverse. Control for the signed trade-to-filing return.
+    2. Dose: signed returns before and after filing by filing lag.
+    3. Weighting: a report can list dozens of trades. Average the signed return of each
+       report's late trades and of its on-time trades, so every report counts once on each side.
+    """
+    d = d.dropna(subset=["car_pre"]).copy()
+    d["pre_signed"] = d["sign"] * d["car_pre"]
+    lo, hi = d["pre_signed"].quantile([0.01, 0.99])
+    d["pre_w"] = d["pre_signed"].clip(lo, hi)
+    ctrl = clustered(d["signed_w"], d[["late", "pre_w"]], d["filer_name"])
+    buckets = []
+    for a, b in LAG_BUCKETS:
+        g = d[(d["lag_days"] >= a) & (d["lag_days"] <= b)]
+        if len(g):
+            buckets.append({"lag_from": a, "lag_to": b, "n": int(len(g)),
+                            "pre_signed": float(g["pre_w"].mean()), "post_signed": float(g["signed_w"].mean())})
+    # a report can mix late and on-time trades, so each report counts once on each side it has
+    rep = (d.groupby(["doc_id", "late"]).agg(signed_w=("signed_w", "mean"), filer=("filer_name", "first"))
+           .reset_index())
+    r = clustered(rep["signed_w"], rep[["late"]], rep["filer"])
+    return {
+        "reversal_control": {"n": int(len(d)), "late_diff": float(ctrl.params["late"]), "late_t": float(ctrl.tvalues["late"]),
+                             "pre_coef": float(ctrl.params["pre_w"]), "pre_t": float(ctrl.tvalues["pre_w"]),
+                             "pre_signed_late": float(d.loc[d["late"] == 1, "pre_w"].mean()),
+                             "pre_signed_on_time": float(d.loc[d["late"] == 0, "pre_w"].mean())},
+        "by_lag": buckets,
+        "per_report": {"reports": int(rep["doc_id"].nunique()), "late_groups": int(rep["late"].sum()),
+                       "on_time_groups": int((rep["late"] == 0).sum()),
+                       "diff": float(r.params["late"]), "t": float(r.tvalues["late"]), "p": float(r.pvalues["late"])},
+    }
 
 
 if __name__ == "__main__":
